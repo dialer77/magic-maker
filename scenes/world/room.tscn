@@ -1,5 +1,21 @@
-[gd_scene load_steps=1 format=3 uid="uid://room_scene"]
+[gd_scene load_steps=2 format=3 uid="uid://room_scene"]
 
-[node name="Room" type="Node2D"]
-[node name="Walls" type="Node2D" parent="."]
-[node name="Floor" type="Node2D" parent="."]
+[ext_resource type="Script" path="res://scripts/world/room.gd" id="1_room"]
+
+[node name="Room" type="Node3D"]
+script = ExtResource("1_room")
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="Pillars" type="Node3D" parent="."]
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="SpawnDefault" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 320, 0, 200)
+
+[node name="SpawnFromWest" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 180)
+
+[node name="SpawnFromEast" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 560, 0, 180)

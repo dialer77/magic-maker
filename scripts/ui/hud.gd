@@ -5,7 +5,7 @@ extends CanvasLayer
 @onready var hp_label: Label = $Margin/VBox/StatsRow/HP
 @onready var mp_label: Label = $Margin/VBox/StatsRow/MP
 
-var _player: CharacterBody2D
+var _player: CharacterBody3D
 
 
 func _ready() -> void:

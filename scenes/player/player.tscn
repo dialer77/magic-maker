@@ -1,18 +1,64 @@
-[gd_scene load_steps=3 format=3 uid="uid://player_scene"]
+[gd_scene load_steps=7 format=3 uid="uid://player_scene"]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_icon"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_placeholder"]
-size = Vector2(16, 16)
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 5.0
+height = 15.0
 
-[node name="Player" type="CharacterBody2D"]
-collision_layer = 1
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
+radius = 5.0
+height = 15.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_player"]
+shading_mode = 0
+albedo_color = Color(0.25, 0.55, 0.95, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shadow"]
+top_radius = 6.5
+bottom_radius = 6.5
+height = 0.06
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shadow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.42)
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
 collision_mask = 1
 script = ExtResource("1_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("RectangleShape2D_placeholder")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
+shape = SubResource("CapsuleShape3D_player")
 
-[node name="Camera2D" type="Camera2D" parent="."]
-position_smoothing_enabled = true
-position_smoothing_speed = 10.0
+[node name="VisualPivot" type="Node3D" parent="."]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="VisualPivot"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
+mesh = SubResource("CapsuleMesh_player")
+material_override = SubResource("StandardMaterial3D_player")
+
+[node name="CharacterSprite" type="Sprite3D" parent="VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
+texture = ExtResource("2_icon")
+pixel_size = 0.065
+billboard = 1
+texture_filter = 0
+modulate = Color(0.85, 0.9, 1, 1)
+
+[node name="GroundShadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shadow")
+material_override = SubResource("StandardMaterial3D_shadow")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+projection = 1
+size = 180.0
+keep_aspect = 1

@@ -1,43 +1,61 @@
-extends CharacterBody2D
-## 탑뷰 플레이어 — 이동, 스탯(HP/MP/마력/이동속도), 퀵슬롯(Q/E/R) 발동 준비.
-## 컨셉: game_concept_v6.md (마법진 로그라이트)
+extends CharacterBody3D
+## 사선 직교 카메라 + XZ 평면 이동, 스탯·퀵슬롯은 기존 컨셉 유지.
+## 좌표: 이동·충돌은 XZ, 위쪽은 +Y. 바닥 타일과 맞출 때는 RoomController3D.floor_cell_size(기본 32)를 기준으로 맞춘다.
 
-# --- 스탯 (프로토타입 기준값) ---
+@export_range(8.0, 45.0, 0.5) var camera_pitch_deg: float = 20.0
+@export_range(8.0, 160.0, 0.5) var camera_arm_length: float = 64.0
+## 카메라 쪽으로 비주얼만 당겨 남쪽 벽 등에 몸이 가리는 현상 완화(충돌은 그대로).
+@export_range(0.0, 20.0, 0.25) var visual_pull_toward_camera: float = 8.0
+## 캡슐 높이의 절반(발 y=0 기준). player.tscn CollisionShape3D의 로컬 y와 맞출 것.
+@export_range(4.0, 12.0, 0.5) var body_half_height: float = 7.5
+
 @export var max_hp: int = 100
 @export var max_mp: int = 100
 @export var magic_power: int = 10
-@export var move_speed_pixels: float = 200.0  # 컨셉 "이동속도 5"는 게임 단위; 픽셀/초는 여기서 조정
+@export var move_speed: float = 140.0
 
-# 마나 회복 (컨셉: 5/초)
 @export var mp_regen_per_second: float = 5.0
 
 var hp: int = 100
 var mp: int = 100
 
-# 퀵슬롯 발동 요청 (실제 마법진 로직은 추후 연결)
 signal quick_slot_activated(slot_index: int)
 
-var _placeholder_size := Vector2(16, 16)
+@onready var _visual_pivot: Node3D = $VisualPivot
+@onready var _cam: Camera3D = $CameraPivot/Camera3D
 
 
 func _ready() -> void:
 	add_to_group("player")
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	up_direction = Vector3.UP
 	hp = max_hp
 	mp = max_mp
+	_setup_oblique_camera()
+
+
+func _setup_oblique_camera() -> void:
+	var pivot := $CameraPivot as Node3D
+	var cam := pivot.get_node("Camera3D") as Camera3D
+	pivot.transform = Transform3D.IDENTITY
+	var pitch := deg_to_rad(camera_pitch_deg)
+	var arm := camera_arm_length
+	var eye := Vector3(0.0, arm * cos(pitch), arm * sin(pitch))
+	cam.transform = Transform3D(Basis.IDENTITY, eye).looking_at(Vector3.ZERO, Vector3.UP)
 
 
 func _physics_process(delta: float) -> void:
-	# 이동
-	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = direction * move_speed_pixels
+	var v2 := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	velocity.x = v2.x * move_speed
+	velocity.z = v2.y * move_speed
+	velocity.y = 0.0
 	move_and_slide()
 
-	# 마나 회복 (항상, 컨셉: 전투 중 회복 속도 감소는 추후 검토)
 	mp = clampi(int(mp + mp_regen_per_second * delta), 0, max_mp)
 
 
 func _process(_delta: float) -> void:
-	# 퀵슬롯 1/2/3 (Q / E / R)
+	_update_visual_pull_vs_camera()
 	if Input.is_action_just_pressed("quick_slot_1"):
 		_try_activate_quick_slot(0)
 	if Input.is_action_just_pressed("quick_slot_2"):
@@ -47,11 +65,16 @@ func _process(_delta: float) -> void:
 
 
 func _try_activate_quick_slot(slot_index: int) -> void:
-	# TODO: 소형(0)=마나0, 중형(1)=마나20, 대형(2)=마나40+ 및 시전시간 체크
 	quick_slot_activated.emit(slot_index)
 
 
-func _draw() -> void:
-	var half := _placeholder_size / 2
-	draw_rect(Rect2(-half, _placeholder_size), Color(0.2, 0.5, 0.9))
-	draw_rect(Rect2(-half + Vector2(1, 1), _placeholder_size - Vector2(2, 2)), Color(0.3, 0.6, 1.0))
+func _update_visual_pull_vs_camera() -> void:
+	if visual_pull_toward_camera <= 0.0:
+		_visual_pivot.position = Vector3.ZERO
+		return
+	var chest_g := global_position + Vector3(0.0, body_half_height, 0.0)
+	var to_cam := _cam.global_position - chest_g
+	if to_cam.length_squared() < 0.0001:
+		return
+	var pull_ws := to_cam.normalized() * visual_pull_toward_camera
+	_visual_pivot.position = global_transform.basis.inverse() * pull_ws
