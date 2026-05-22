@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://plate_scene"]
+
+[ext_resource type="Script" path="res://scripts/world/pressure_plate.gd" id="1_plate"]
+
+[node name="PressurePlate" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+monitoring = true
+script = ExtResource("1_plate")

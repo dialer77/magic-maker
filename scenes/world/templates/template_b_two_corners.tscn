@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3 uid="uid://template_b_two_corners"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/room.tscn" id="1_room"]
+[ext_resource type="PackedScene" path="res://scenes/world/pressure_plate.tscn" id="2_plate"]
+
+[node name="TemplateB" instance=ExtResource("1_room")]
+door_left_open = true
+door_right_open = true
+floor_color = Color(0.42, 0.46, 0.4, 1)
+floor_color_alt = Color(0.32, 0.36, 0.3, 1)
+
+[node name="Plate_TopLeft" parent="." instance=ExtResource("2_plate")]
+position = Vector2(140, 90)
+
+[node name="Plate_BottomRight" parent="." instance=ExtResource("2_plate")]
+position = Vector2(500, 280)

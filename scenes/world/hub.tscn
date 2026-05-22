@@ -1,0 +1,33 @@
+[gd_scene load_steps=4 format=3 uid="uid://hub_scene"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/room.tscn" id="1_room"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc.tscn" id="2_npc"]
+[ext_resource type="PackedScene" path="res://scenes/world/door.tscn" id="3_door"]
+
+[node name="Hub" instance=ExtResource("1_room")]
+room_size = Vector2(800, 600)
+door_left_open = false
+door_right_open = false
+floor_color = Color(0.34, 0.4, 0.3, 1)
+floor_color_alt = Color(0.26, 0.32, 0.24, 1)
+wall_color = Color(0.3, 0.26, 0.22, 1)
+pillar_color = Color(0.26, 0.22, 0.18, 1)
+
+[node name="SpawnDefault" parent="Markers" index="0"]
+position = Vector2(400, 460)
+
+[node name="Elder" parent="." instance=ExtResource("2_npc")]
+position = Vector2(220, 240)
+npc_name = "장로"
+dialogue = "젊은이여, 마법진의 비밀은 던전 깊은 곳에 잠들어 있네."
+body_color = Color(0.55, 0.7, 0.85, 1)
+
+[node name="Merchant" parent="." instance=ExtResource("2_npc")]
+position = Vector2(580, 240)
+npc_name = "상인"
+dialogue = "상점은 곧 열 예정이오. 지금은 둘러보기만 하시게."
+body_color = Color(0.85, 0.7, 0.5, 1)
+
+[node name="DungeonPortal" parent="." instance=ExtResource("3_door")]
+position = Vector2(400, 130)
+triggers_dungeon_enter = true

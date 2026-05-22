@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3 uid="uid://template_a_single_center"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/room.tscn" id="1_room"]
+[ext_resource type="PackedScene" path="res://scenes/world/pressure_plate.tscn" id="2_plate"]
+
+[node name="TemplateA" instance=ExtResource("1_room")]
+door_left_open = true
+door_right_open = true
+
+[node name="Plate_Center" parent="." instance=ExtResource("2_plate")]
+position = Vector2(320, 180)
