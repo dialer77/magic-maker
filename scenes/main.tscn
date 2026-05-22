@@ -22,11 +22,13 @@ mouse_filter = 2
 color = Color(0.05, 0.06, 0.08, 1)
 
 [node name="World" type="Node2D" parent="."]
+y_sort_enabled = true
 script = ExtResource("2_world")
 
 [node name="Hub" parent="World" instance=ExtResource("3_hub")]
 
 [node name="DungeonRoot" type="Node2D" parent="World"]
+y_sort_enabled = true
 
 [node name="Player" parent="World" instance=ExtResource("4_player")]
 position = Vector2(0, 0)

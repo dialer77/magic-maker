@@ -23,6 +23,10 @@ signal room_cleared(room: RoomController2D)
 @export var pillar_color: Color = Color(0.42, 0.38, 0.34)
 
 const WALL_THICKNESS: float = 16.0
+## 바닥 평면 요소(타원)를 누르는 비율 + 기둥/벽이 위로 솟는 시각 높이.
+const FLOOR_SQUASH: float = 0.55
+const PILLAR_VISUAL_HEIGHT: float = 28.0
+const WALL_VISUAL_HEIGHT: float = 18.0
 
 @onready var _walls: Node2D = $Walls
 @onready var _pillars: Node2D = $Pillars
@@ -33,9 +37,13 @@ var _is_cleared: bool = false
 
 
 func _ready() -> void:
+	## 사선 탑뷰 깊이감을 위해 Y정렬 활성화 (아래쪽=앞).
+	y_sort_enabled = true
 	_build_floor()
 	_build_walls()
 	_build_pillars()
+	_walls.y_sort_enabled = true
+	_pillars.y_sort_enabled = true
 	_collect_and_wire_plates()
 	if _plates.is_empty():
 		call_deferred("_emit_cleared_once")
@@ -111,10 +119,30 @@ func _add_wall_box(center: Vector2, size: Vector2) -> void:
 	col.shape = shape
 	body.add_child(col)
 
-	var poly := Polygon2D.new()
-	poly.polygon = _rect_points(size)
-	poly.color = wall_color
-	body.add_child(poly)
+	## 벽은 액터 아래 레이어(절대 z=-1). 윗면을 약간 위로 올려 입체 베벨 느낌.
+	var hx := size.x * 0.5
+	var hy := size.y * 0.5
+
+	## 앞(아래)면 — 어둡게
+	var face := Polygon2D.new()
+	face.polygon = _rect_points(size)
+	face.color = wall_color.darkened(0.18)
+	face.z_index = -1
+	face.z_as_relative = false
+	body.add_child(face)
+
+	## 윗면 — 살짝 위로 올린 밝은 천장
+	var top := Polygon2D.new()
+	top.polygon = PackedVector2Array([
+		Vector2(-hx, -hy - WALL_VISUAL_HEIGHT),
+		Vector2(hx, -hy - WALL_VISUAL_HEIGHT),
+		Vector2(hx, hy - WALL_VISUAL_HEIGHT),
+		Vector2(-hx, hy - WALL_VISUAL_HEIGHT),
+	])
+	top.color = wall_color
+	top.z_index = -1
+	top.z_as_relative = false
+	body.add_child(top)
 
 	_walls.add_child(body)
 
@@ -154,7 +182,7 @@ func _add_pillar(center: Vector2) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
-	body.position = center
+	body.position = center  ## 기둥 발밑(바닥 접점) = Y정렬 기준
 
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
@@ -162,10 +190,32 @@ func _add_pillar(center: Vector2) -> void:
 	col.shape = shape
 	body.add_child(col)
 
-	var poly := Polygon2D.new()
-	poly.polygon = _circle_points(pillar_radius, 24)
-	poly.color = pillar_color
-	body.add_child(poly)
+	var h := PILLAR_VISUAL_HEIGHT
+	var ry := pillar_radius * FLOOR_SQUASH
+
+	## 발밑 그림자
+	var shadow := Polygon2D.new()
+	shadow.polygon = _ellipse_points(pillar_radius * 1.1, ry * 1.1, 24)
+	shadow.color = Color(0, 0, 0, 0.28)
+	body.add_child(shadow)
+
+	## 기둥 몸통 (바닥 접점에서 위로)
+	var side := Polygon2D.new()
+	side.polygon = PackedVector2Array([
+		Vector2(-pillar_radius, 0),
+		Vector2(pillar_radius, 0),
+		Vector2(pillar_radius, -h),
+		Vector2(-pillar_radius, -h),
+	])
+	side.color = pillar_color
+	body.add_child(side)
+
+	## 윗면 타원 (밝게)
+	var top := Polygon2D.new()
+	top.polygon = _ellipse_points(pillar_radius, ry, 24)
+	top.position = Vector2(0, -h)
+	top.color = pillar_color.lightened(0.2)
+	body.add_child(top)
 
 	_pillars.add_child(body)
 
@@ -175,6 +225,14 @@ func _circle_points(radius: float, seg: int) -> PackedVector2Array:
 	for i in range(seg):
 		var a := TAU * float(i) / float(seg)
 		pts.append(Vector2(cos(a), sin(a)) * radius)
+	return pts
+
+
+func _ellipse_points(rx: float, ry: float, seg: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(seg):
+		var a := TAU * float(i) / float(seg)
+		pts.append(Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
 
 

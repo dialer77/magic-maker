@@ -8,6 +8,8 @@ signal activated(plate: PressurePlate)
 @export var color_active: Color = Color(0.35, 0.85, 0.45)
 @export var plate_radius: float = 18.0
 
+const FLOOR_SQUASH := 0.55
+
 var is_active: bool = false
 
 var _disk: Polygon2D
@@ -29,27 +31,32 @@ func _build_visual() -> void:
 	col.shape = shape
 	add_child(col)
 
+	## 바닥에 깔린 발판 — 세로로 눌린 타원, 항상 바닥 레이어(절대 z)
+	var pts := _ellipse_points(plate_radius, plate_radius * FLOOR_SQUASH, 32)
+
 	_disk = Polygon2D.new()
-	_disk.polygon = _circle_points(plate_radius, 32)
+	_disk.polygon = pts
 	_disk.color = color_inactive
-	_disk.z_index = -1  ## 캐릭터 아래
+	_disk.z_index = -4
+	_disk.z_as_relative = false
 	add_child(_disk)
 
 	_ring = Line2D.new()
 	_ring.width = 2.0
 	_ring.closed = true
 	_ring.default_color = color_inactive.lightened(0.25)
-	_ring.z_index = -1
-	for p in _circle_points(plate_radius, 32):
+	_ring.z_index = -4
+	_ring.z_as_relative = false
+	for p in pts:
 		_ring.add_point(p)
 	add_child(_ring)
 
 
-func _circle_points(radius: float, seg: int) -> PackedVector2Array:
+func _ellipse_points(rx: float, ry: float, seg: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(seg):
 		var a := TAU * float(i) / float(seg)
-		pts.append(Vector2(cos(a), sin(a)) * radius)
+		pts.append(Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
 
 

@@ -18,6 +18,8 @@ var mp: int = 100
 var _mp_accum: float = 0.0
 
 const QUICK_SLOT_COUNT := 5
+## 바닥 평면을 비스듬히 보는 느낌을 위해 바닥 원형 요소를 세로로 누른다.
+const FLOOR_SQUASH := 0.55
 
 signal quick_slot_activated(slot_index: int)
 signal stats_changed
@@ -79,16 +81,26 @@ func _on_death() -> void:
 # ─────────────────────────────────────────────────────────────
 
 func _build_magic_circle() -> void:
+	## 발밑 그림자 (바닥 평면 — 타원)
+	var shadow := Polygon2D.new()
+	shadow.polygon = _ellipse_points(15.0, 15.0 * FLOOR_SQUASH, 28)
+	shadow.color = Color(0, 0, 0, 0.32)
+	shadow.z_index = -6
+	shadow.z_as_relative = false
+	add_child(shadow)
+
+	## 바닥에 깔린 마법진 (세로로 눌린 타원 링)
 	var holder := Node2D.new()
 	holder.name = "MagicCircle"
-	holder.z_index = -1  ## 캐릭터 스프라이트 아래에 깔림
+	holder.z_index = -5  ## 항상 바닥 레이어에 깔림(절대 z)
+	holder.z_as_relative = false
 	holder.modulate = Color(0.55, 0.8, 1.0, 0.85)
 	add_child(holder)
-	holder.add_child(_make_ring(20.0, 2.0, Color(0.6, 0.85, 1.0)))
-	holder.add_child(_make_ring(13.0, 1.5, Color(0.75, 0.9, 1.0)))
+	holder.add_child(_make_ellipse_ring(20.0, 2.0, Color(0.6, 0.85, 1.0)))
+	holder.add_child(_make_ellipse_ring(13.0, 1.5, Color(0.75, 0.9, 1.0)))
 
 
-func _make_ring(radius: float, width: float, col: Color) -> Line2D:
+func _make_ellipse_ring(radius: float, width: float, col: Color) -> Line2D:
 	var line := Line2D.new()
 	line.width = width
 	line.default_color = col
@@ -96,5 +108,13 @@ func _make_ring(radius: float, width: float, col: Color) -> Line2D:
 	var seg := 40
 	for i in range(seg):
 		var a := TAU * float(i) / float(seg)
-		line.add_point(Vector2(cos(a), sin(a)) * radius)
+		line.add_point(Vector2(cos(a) * radius, sin(a) * radius * FLOOR_SQUASH))
 	return line
+
+
+func _ellipse_points(rx: float, ry: float, seg: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(seg):
+		var a := TAU * float(i) / float(seg)
+		pts.append(Vector2(cos(a) * rx, sin(a) * ry))
+	return pts
